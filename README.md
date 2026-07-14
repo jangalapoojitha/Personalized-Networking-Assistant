@@ -48,5 +48,5 @@ pytest -v tests/
 
 ## 👥 Authors
 
-- **Poojitha** — [GitHub Profile](https://github.com/jangalapoojitha/Personalized-Networking-Assistant)
+- **Poojitha** — [GitHub Profile](https://github.com/jangalapoojitha)
 
