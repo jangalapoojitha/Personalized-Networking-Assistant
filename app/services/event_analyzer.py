@@ -12,16 +12,7 @@ application startup, not during user-facing requests.
 
 from transformers import pipeline
 
-# ---------------------------------------------------------------------------
-# Module-level pipeline initialisation (loaded once at application startup)
-# ---------------------------------------------------------------------------
-# "typeform/distilbert-base-uncased-mnli" is a DistilBERT model fine-tuned on
-# MultiNLI for zero-shot classification — it achieves the optimal balance
-# between inference speed and accuracy for real-time classification tasks.
-_classifier = pipeline(
-    "zero-shot-classification",
-    model="typeform/distilbert-base-uncased-mnli",
-)
+_classifier = None
 
 # Default professional networking themes used when no custom labels are provided.
 _DEFAULT_LABELS = [
@@ -61,7 +52,21 @@ def extract_event_themes(
         The three highest-scoring theme labels, ordered by confidence score
         (descending).
     """
+    import gc
+    
+    # "typeform/distilbert-base-uncased-mnli" is a DistilBERT model fine-tuned on
+    # MultiNLI for zero-shot classification — it achieves the optimal balance
+    # between inference speed and accuracy for real-time classification tasks.
+    classifier = pipeline(
+        "zero-shot-classification",
+        model="typeform/distilbert-base-uncased-mnli",
+    )
     labels = candidate_labels if candidate_labels else _DEFAULT_LABELS
-    result = _classifier(description, candidate_labels=labels, multi_label=False)
+    result = classifier(description, candidate_labels=labels, multi_label=False)
+    
+    # Free memory immediately to prevent Streamlit Cloud OOM
+    del classifier
+    gc.collect()
+    
     # result["labels"] is already sorted highest-score first by the pipeline.
     return result["labels"][:3]

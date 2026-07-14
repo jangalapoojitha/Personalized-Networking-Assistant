@@ -19,10 +19,7 @@ Design decisions:
 
 from transformers import pipeline, set_seed
 
-# ---------------------------------------------------------------------------
-# Module-level pipeline initialisation (loaded once at application startup)
-# ---------------------------------------------------------------------------
-_generator = pipeline("text-generation", model="gpt2")
+_generator = None
 
 # Fix the random seed for reproducibility across runs.
 set_seed(42)
@@ -57,10 +54,13 @@ def generate_topics(themes: list[str], interests: list[str]) -> list[str]:
         f"1."
     )
 
+    import gc
+    generator = pipeline("text-generation", model="gpt2")
+
     # max_new_tokens guarantees the model has headroom to generate output tokens
     # regardless of how long the input prompt is.
     # num_return_sequences=1 returns a single generation run.
-    output = _generator(
+    output = generator(
         prompt,
         max_new_tokens=100,
         num_return_sequences=1,
@@ -69,6 +69,10 @@ def generate_topics(themes: list[str], interests: list[str]) -> list[str]:
         top_p=0.92,
         pad_token_id=50256,  # GPT-2's EOS token used as padding
     )
+    
+    # Free memory immediately to prevent Streamlit Cloud OOM
+    del generator
+    gc.collect()
 
     generated_text: str = output[0]["generated_text"]
 
